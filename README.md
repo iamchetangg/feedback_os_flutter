@@ -46,7 +46,7 @@
 
 ```yaml
 dependencies:
-  feedback_os_flutter: ^0.1.2
+  feedback_os_flutter: ^0.2.0
 ```
 
 ## Initialize
