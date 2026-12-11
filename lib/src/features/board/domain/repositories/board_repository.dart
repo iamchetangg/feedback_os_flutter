@@ -1,6 +1,7 @@
 import 'package:dio/dio.dart';
 import 'package:fpdart/fpdart.dart';
 import '../../../../core/errors/failures.dart';
+import '../entities/board_handoff.dart';
 import '../entities/board_page.dart';
 import '../entities/roadmap.dart';
 import '../entities/vote_result.dart';
@@ -28,6 +29,11 @@ abstract interface class BoardRepository {
   /// Removes an upvote from the current device for [itemId].
   Future<Either<Failure, VoteResult>> unvoteItem({
     required String itemId,
+    CancelToken? cancelToken,
+  });
+
+  /// Creates a one-time public board link signed in as the current end user.
+  Future<Either<Failure, BoardHandoff>> createBoardHandoff({
     CancelToken? cancelToken,
   });
 }

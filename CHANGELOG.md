@@ -5,6 +5,14 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+- **Public board on the web.** `FeedbackOS.instance.openPublicBoard()` opens the app's hosted board (`https://<app>.feedbackos.dev`) in the external browser, signed in as the current end user through a one-time link from `POST /v1/sdk/board-handoff` (5-minute expiry, single use). If the link can't be created, the plain board URL opens instead.
+- `getPublicBoardUrl()` returns the shareable board URL, or `null` when the board isn't published. `createPublicBoardLink()` returns the signed `BoardHandoff` for apps that open URLs themselves.
+- `SdkConfig.publicBoard` (`SdkPublicBoardConfig {enabled, url}`), read from the `public_board` field of the SDK config. Treated as disabled when absent.
+- New dependency: `url_launcher`.
+
 ## [0.1.2] - 2026-11-25
 
 ### Added

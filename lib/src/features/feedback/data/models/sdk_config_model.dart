@@ -36,6 +36,23 @@ class SdkRealtimeConfigModel extends SdkRealtimeConfig {
   Map<String, dynamic> toJson() => {'enabled': enabled};
 }
 
+class SdkPublicBoardConfigModel extends SdkPublicBoardConfig {
+  const SdkPublicBoardConfigModel({required super.enabled, super.url});
+
+  factory SdkPublicBoardConfigModel.fromJson(Map<String, dynamic> json) {
+    final url = json['url'];
+    return SdkPublicBoardConfigModel(
+      enabled: json['enabled'] as bool? ?? false,
+      url: url is String && url.isNotEmpty ? url : null,
+    );
+  }
+
+  Map<String, dynamic> toJson() => {
+        'enabled': enabled,
+        if (url != null) 'url': url,
+      };
+}
+
 class SdkLimitsConfigModel extends SdkLimitsConfig {
   const SdkLimitsConfigModel({
     required super.maxScreenshots,
@@ -72,6 +89,7 @@ class SdkConfigModel extends SdkConfig {
     required super.statuses,
     required super.limits,
     super.realtime = const SdkRealtimeConfigModel(enabled: false),
+    super.publicBoard = const SdkPublicBoardConfigModel(enabled: false),
   });
 
   factory SdkConfigModel.fromJson(Map<String, dynamic> json) {
@@ -99,6 +117,9 @@ class SdkConfigModel extends SdkConfig {
       realtime: SdkRealtimeConfigModel.fromJson(
         (json['realtime'] as Map<String, dynamic>?) ?? {},
       ),
+      publicBoard: SdkPublicBoardConfigModel.fromJson(
+        (json['public_board'] as Map<String, dynamic>?) ?? {},
+      ),
     );
   }
 
@@ -112,5 +133,9 @@ class SdkConfigModel extends SdkConfig {
         'statuses': statuses,
         'limits': (limits as SdkLimitsConfigModel).toJson(),
         'realtime': {'enabled': realtime.enabled},
+        'public_board': {
+          'enabled': publicBoard.enabled,
+          if (publicBoard.url != null) 'url': publicBoard.url,
+        },
       };
 }

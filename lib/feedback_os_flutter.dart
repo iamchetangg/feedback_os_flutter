@@ -16,7 +16,8 @@ export 'src/features/feedback/domain/entities/sdk_config_entity.dart'
         SdkBoardConfig,
         SdkRoadmapConfig,
         SdkLimitsConfig,
-        SdkRealtimeConfig;
+        SdkRealtimeConfig,
+        SdkPublicBoardConfig;
 export 'src/features/feedback/domain/entities/sdk_ping_entity.dart'
     show SdkPingResult;
 
@@ -113,6 +114,8 @@ export 'src/core/utils/screenshot_picker.dart' show defaultScreenshotPicker;
 // Community Board & Roadmap Entities
 export 'src/features/board/domain/entities/board_item.dart' show BoardItem;
 export 'src/features/board/domain/entities/board_page.dart' show BoardPage;
+export 'src/features/board/domain/entities/board_handoff.dart'
+    show BoardHandoff;
 export 'src/features/board/domain/entities/roadmap.dart' show Roadmap;
 export 'src/features/board/domain/entities/vote_result.dart' show VoteResult;
 export 'src/features/board/domain/repositories/board_repository.dart'

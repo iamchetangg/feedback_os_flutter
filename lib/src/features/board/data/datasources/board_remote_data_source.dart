@@ -1,6 +1,7 @@
 import 'package:dio/dio.dart';
 import '../../../../core/network/api_endpoints.dart';
 import '../../../../core/network/feedback_os_dio_client.dart';
+import '../models/board_handoff_model.dart';
 import '../models/board_page_model.dart';
 import '../models/roadmap_model.dart';
 import '../models/vote_result_model.dart';
@@ -26,6 +27,8 @@ abstract interface class BoardRemoteDataSource {
     required String itemId,
     CancelToken? cancelToken,
   });
+
+  Future<BoardHandoffModel> createBoardHandoff({CancelToken? cancelToken});
 }
 
 class BoardRemoteDataSourceImpl implements BoardRemoteDataSource {
@@ -93,5 +96,17 @@ class BoardRemoteDataSourceImpl implements BoardRemoteDataSource {
     );
 
     return VoteResultModel.fromJson(response.data ?? {});
+  }
+
+  @override
+  Future<BoardHandoffModel> createBoardHandoff({
+    CancelToken? cancelToken,
+  }) async {
+    final response = await _client.post<Map<String, dynamic>>(
+      ApiEndpoints.boardHandoff,
+      cancelToken: cancelToken,
+    );
+
+    return BoardHandoffModel.fromJson(response.data ?? {});
   }
 }
