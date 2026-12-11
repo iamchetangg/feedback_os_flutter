@@ -2,6 +2,7 @@ import 'package:dio/dio.dart';
 import 'package:fpdart/fpdart.dart';
 import '../../../../core/errors/exceptions.dart';
 import '../../../../core/errors/failures.dart';
+import '../../domain/entities/board_handoff.dart';
 import '../../domain/entities/board_page.dart';
 import '../../domain/entities/roadmap.dart';
 import '../../domain/entities/vote_result.dart';
@@ -129,6 +130,22 @@ class BoardRepositoryImpl implements BoardRepository {
         cancelToken: cancelToken,
       );
       return Right(result);
+    } on FeedbackOsException catch (e) {
+      return Left(_mapExceptionToFailure(e));
+    } catch (e) {
+      return Left(ServerFailure(e.toString()));
+    }
+  }
+
+  @override
+  Future<Either<Failure, BoardHandoff>> createBoardHandoff({
+    CancelToken? cancelToken,
+  }) async {
+    try {
+      final handoff = await _remoteDataSource.createBoardHandoff(
+        cancelToken: cancelToken,
+      );
+      return Right(handoff);
     } on FeedbackOsException catch (e) {
       return Left(_mapExceptionToFailure(e));
     } catch (e) {

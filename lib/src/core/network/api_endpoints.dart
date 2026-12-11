@@ -18,6 +18,7 @@ abstract final class ApiEndpoints {
   static const String board = '$sdkBase/board';
   static const String roadmap = '$sdkBase/roadmap';
   static String itemVote(String itemId) => '$sdkBase/items/$itemId/vote';
+  static const String boardHandoff = '$sdkBase/board-handoff';
 
   // Threads & My Items endpoints
   static const String meItems = '$sdkBase/me/items';

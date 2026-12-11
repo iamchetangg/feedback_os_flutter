@@ -23,6 +23,7 @@
 | 👤 **User identity** | Link feedback to your signed-in users, or keep it anonymous. |
 | 🗳 **Community board** | Let users browse and upvote feature requests. |
 | 🗺 **Roadmap** | Show what's planned, in progress, and shipped. |
+| 🌐 **Public board** | Open your hosted board at `<app>.feedbackos.dev`, signed in as the current user. |
 | 💬 **Threads** | Two-way conversations between users and your team, with unread badges. |
 | 🔔 **Live notifications** | Replies and status changes arrive in real time, with an optional in-app banner. |
 
@@ -142,6 +143,22 @@ final int unread = await FeedbackOS.instance.getUnreadCount();
 ```
 
 For a badge that updates by itself, use the `unreadCount` listenable described in [Live notifications](#live-notifications).
+
+### Public board on the web
+
+When you publish the board in the dashboard (**Settings → Public board**), your users can also vote at `https://<app>.feedbackos.dev`. To open it from the app, signed in as the current user so web votes count as the same person:
+
+```dart
+await FeedbackOS.instance.openPublicBoard();
+```
+
+This opens the external browser with a one-time link that expires after 5 minutes. If the link can't be created (for example, offline), the plain board URL opens instead. It throws `FeedbackOsValidationException` with code `feature_disabled` when the board isn't published.
+
+For a share link with no identity, use `getPublicBoardUrl()`. It returns `null` when the board isn't published:
+
+```dart
+final Uri? url = await FeedbackOS.instance.getPublicBoardUrl();
+```
 
 ## Live notifications
 

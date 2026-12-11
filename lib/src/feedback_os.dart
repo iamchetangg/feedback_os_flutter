@@ -6,6 +6,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:url_launcher/url_launcher.dart';
 import 'package:uuid/uuid.dart';
 
 import 'config/feedback_os_options.dart';
@@ -42,10 +43,12 @@ import 'features/uploads/domain/repositories/upload_repository.dart';
 import 'features/uploads/domain/usecases/upload_screenshot_use_case.dart';
 import 'features/board/data/datasources/board_remote_data_source.dart';
 import 'features/board/data/repositories/board_repository_impl.dart';
+import 'features/board/domain/entities/board_handoff.dart';
 import 'features/board/domain/entities/board_page.dart';
 import 'features/board/domain/entities/roadmap.dart';
 import 'features/board/domain/entities/vote_result.dart';
 import 'features/board/domain/repositories/board_repository.dart';
+import 'features/board/domain/usecases/create_board_handoff_use_case.dart';
 import 'features/board/domain/usecases/get_board_use_case.dart';
 import 'features/board/domain/usecases/get_roadmap_use_case.dart';
 import 'features/board/domain/usecases/unvote_item_use_case.dart';
@@ -162,6 +165,7 @@ class FeedbackOS {
   GetRoadmapUseCase? _getRoadmapUseCase;
   VoteItemUseCase? _voteItemUseCase;
   UnvoteItemUseCase? _unvoteItemUseCase;
+  CreateBoardHandoffUseCase? _createBoardHandoffUseCase;
   GetUnreadCountUseCase? _getUnreadCountUseCase;
   GetMyItemsUseCase? _getMyItemsUseCase;
   GetThreadDetailUseCase? _getThreadDetailUseCase;
@@ -353,6 +357,7 @@ class FeedbackOS {
     _getRoadmapUseCase = GetRoadmapUseCase(_boardRepository!);
     _voteItemUseCase = VoteItemUseCase(_boardRepository!);
     _unvoteItemUseCase = UnvoteItemUseCase(_boardRepository!);
+    _createBoardHandoffUseCase = CreateBoardHandoffUseCase(_boardRepository!);
     _getUnreadCountUseCase = GetUnreadCountUseCase(_threadsRepository!);
     _getMyItemsUseCase = GetMyItemsUseCase(_threadsRepository!);
     _getThreadDetailUseCase = GetThreadDetailUseCase(_threadsRepository!);
@@ -716,6 +721,93 @@ class FeedbackOS {
       (failure) => throw _mapFailureToException(failure),
       (vote) => vote,
     );
+  }
+
+  /// Opens URLs in the external browser. Replaceable in tests.
+  @visibleForTesting
+  Future<bool> Function(Uri url) urlLauncher =
+      (url) => launchUrl(url, mode: LaunchMode.externalApplication);
+
+  /// The public board config, refreshed once if the cached copy says it is off
+  /// (the owner may have published the board since the config was fetched).
+  Future<SdkPublicBoardConfig> _publicBoardConfig(
+    CancelToken? cancelToken, {
+    bool forceRefresh = false,
+  }) async {
+    var config =
+        await getConfig(forceRefresh: forceRefresh, cancelToken: cancelToken);
+    if (!config.publicBoard.enabled && !forceRefresh) {
+      config = await getConfig(forceRefresh: true, cancelToken: cancelToken);
+    }
+    return config.publicBoard;
+  }
+
+  static const _publicBoardOff = FeedbackOsValidationException(
+    'The public board is not published for this app. '
+    'Publish it in the dashboard under Settings → Public board.',
+    code: 'feature_disabled',
+    statusCode: 403,
+  );
+
+  /// The address of this app's hosted public board
+  /// (`https://<app>.feedbackos.dev`), or `null` when it isn't published.
+  ///
+  /// The URL carries no identity, so it is safe to share. To open the board
+  /// signed in as the current user, use [openPublicBoard].
+  Future<Uri?> getPublicBoardUrl({
+    bool forceRefresh = false,
+    CancelToken? cancelToken,
+  }) async {
+    _ensureInitialized();
+    final board =
+        await _publicBoardConfig(cancelToken, forceRefresh: forceRefresh);
+    if (!board.enabled || board.url == null) return null;
+    return Uri.tryParse(board.url!);
+  }
+
+  /// Creates a one-time link to the public board, signed in as the current
+  /// user, so votes on the web count as the same person as votes in the app.
+  ///
+  /// The link expires after 5 minutes and works once: open it right away and
+  /// don't share it. Throws [FeedbackOsValidationException] with code
+  /// `feature_disabled` when the board isn't published.
+  Future<BoardHandoff> createPublicBoardLink({CancelToken? cancelToken}) async {
+    _ensureInitialized();
+    final result =
+        await _createBoardHandoffUseCase!.call(cancelToken: cancelToken);
+    return result.fold(
+      (failure) => throw failure.statusCode == 404
+          ? _publicBoardOff
+          : _mapFailureToException(failure),
+      (handoff) => handoff,
+    );
+  }
+
+  /// Opens the hosted public board in the external browser, signed in as the
+  /// current user.
+  ///
+  /// If the signed link can't be created (for example, offline or an older
+  /// server), it opens the plain board URL instead, and the browser votes as
+  /// an anonymous visitor. Returns whether a browser was opened. Throws
+  /// [FeedbackOsValidationException] with code `feature_disabled` when the
+  /// board isn't published.
+  Future<bool> openPublicBoard({CancelToken? cancelToken}) async {
+    _ensureInitialized();
+    final board = await _publicBoardConfig(cancelToken);
+    if (!board.enabled) throw _publicBoardOff;
+
+    Uri? url;
+    try {
+      url = (await createPublicBoardLink(cancelToken: cancelToken)).url;
+    } on FeedbackOsValidationException catch (e) {
+      if (e.code == 'feature_disabled') rethrow;
+      _debugLog('Public board: signed link failed ($e), opening plain URL');
+    } on FeedbackOsException catch (e) {
+      _debugLog('Public board: signed link failed ($e), opening plain URL');
+    }
+    url ??= board.url == null ? null : Uri.tryParse(board.url!);
+    if (url == null) throw _publicBoardOff;
+    return urlLauncher(url);
   }
 
   /// Returns unread replies/updates count for the current user/device.
@@ -1309,6 +1401,7 @@ class FeedbackOS {
     _getRoadmapUseCase = null;
     _voteItemUseCase = null;
     _unvoteItemUseCase = null;
+    _createBoardHandoffUseCase = null;
     _getUnreadCountUseCase = null;
     _getMyItemsUseCase = null;
     _getThreadDetailUseCase = null;

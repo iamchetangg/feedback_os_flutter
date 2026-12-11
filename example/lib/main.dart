@@ -207,6 +207,19 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
             const SizedBox(height: 8),
             OutlinedButton.icon(
+              icon: const Icon(Icons.public),
+              label: const Text('Public Board (web)'),
+              onPressed: () async {
+                final messenger = ScaffoldMessenger.of(context);
+                try {
+                  await FeedbackOS.instance.openPublicBoard();
+                } on FeedbackOsException catch (e) {
+                  messenger.showSnackBar(SnackBar(content: Text(e.message)));
+                }
+              },
+            ),
+            const SizedBox(height: 8),
+            OutlinedButton.icon(
               icon: ValueListenableBuilder<int>(
                 valueListenable: FeedbackOS.instance.unreadCount,
                 builder: (context, unread, _) => Badge(

@@ -18,6 +18,20 @@ class SdkRoadmapConfig extends Equatable {
   List<Object?> get props => [enabled];
 }
 
+/// The hosted public board at `<app>.feedbackos.dev`.
+///
+/// [url] has no identity attached: safe to share. Absent from older servers,
+/// in which case the public board is treated as disabled.
+class SdkPublicBoardConfig extends Equatable {
+  final bool enabled;
+  final String? url;
+
+  const SdkPublicBoardConfig({required this.enabled, this.url});
+
+  @override
+  List<Object?> get props => [enabled, url];
+}
+
 /// Server-side realtime (live notifications) configuration.
 ///
 /// Absent from older servers, in which case realtime is treated as disabled.
@@ -56,6 +70,7 @@ class SdkConfig extends Equatable {
   final List<String> statuses;
   final SdkLimitsConfig limits;
   final SdkRealtimeConfig realtime;
+  final SdkPublicBoardConfig publicBoard;
 
   const SdkConfig({
     required this.appId,
@@ -67,6 +82,7 @@ class SdkConfig extends Equatable {
     required this.statuses,
     required this.limits,
     this.realtime = const SdkRealtimeConfig(enabled: false),
+    this.publicBoard = const SdkPublicBoardConfig(enabled: false),
   });
 
   @override
@@ -80,5 +96,6 @@ class SdkConfig extends Equatable {
         statuses,
         limits,
         realtime,
+        publicBoard,
       ];
 }
