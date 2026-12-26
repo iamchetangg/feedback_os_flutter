@@ -91,7 +91,7 @@ export 'src/features/threads/state/threads_state.dart'
 
 // Live Notifications (realtime)
 export 'src/features/realtime/domain/entities/feedback_os_event.dart'
-    show FeedbackOSEvent, ReplyReceived, StatusChanged;
+    show FeedbackOSEvent, ReplyReceived, StatusChanged, FixAvailable;
 
 // Offline Queue Entities & Contracts
 export 'src/features/feedback/domain/entities/queued_feedback.dart'
@@ -126,6 +126,8 @@ export 'src/features/threads/domain/entities/unread_count.dart'
     show UnreadCount;
 export 'src/features/threads/domain/entities/my_feedback_item.dart'
     show MyFeedbackItem;
+export 'src/features/threads/domain/entities/fix_info.dart'
+    show FixInfo, FixState, FeedbackRelation;
 export 'src/features/threads/domain/entities/thread_detail.dart'
     show ThreadDetail;
 export 'src/features/threads/domain/entities/thread_reply.dart'

@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../../../../core/theme/styles.dart';
 import '../../../../core/theme/theme.dart';
+import '../../threads/domain/entities/fix_info.dart';
 import '../domain/entities/feedback_os_event.dart';
 
 /// Title and message shown in the banner for [event].
@@ -12,6 +13,18 @@ import '../domain/entities/feedback_os_event.dart';
     ReplyReceived(:final authorName, :final preview) => (
         title: authorName == null ? 'New reply' : 'New reply from $authorName',
         message: preview,
+      ),
+    StatusChanged(fix: FixInfo(state: FixState.ready, :final version)) => (
+        title: version == null ? 'Fix ready' : 'Fix ready in $version',
+        message: 'Update the app to get it.',
+      ),
+    StatusChanged(fix: FixInfo(state: FixState.available)) => (
+        title: 'Fixed in the version you have',
+        message: '',
+      ),
+    FixAvailable(:final version) => (
+        title: 'A fix you were waiting for is here',
+        message: version == null ? '' : 'Fixed in $version, which you have.',
       ),
     StatusChanged(:final toStatus) => (
         title: 'Status updated: ${toStatus.replaceAll('_', ' ')}',

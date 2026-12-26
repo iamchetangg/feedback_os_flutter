@@ -35,6 +35,29 @@ void main() {
       ));
       expect(content.title, 'Status updated: in progress');
     });
+
+    test('shipped fixes only claim what is true for this user', () {
+      StatusChanged shipped(FixState state) => StatusChanged(
+            itemId: 'i',
+            fromStatus: 'open',
+            toStatus: 'shipped',
+            createdAt: DateTime.utc(2026),
+            fix: FixInfo(state: state, version: '2.4.1'),
+          );
+      final ready = bannerContentFor(shipped(FixState.ready));
+      expect(ready.title, 'Fix ready in 2.4.1');
+      expect(ready.message, 'Update the app to get it.');
+      expect(
+        bannerContentFor(shipped(FixState.available)).title,
+        'Fixed in the version you have',
+      );
+      final arrived = bannerContentFor(FixAvailable(
+        itemId: 'i',
+        version: '2.4.1',
+        createdAt: DateTime.utc(2026),
+      ));
+      expect(arrived.message, 'Fixed in 2.4.1, which you have.');
+    });
   });
 
   testWidgets('shows, handles tap and auto-dismisses after 4s', (tester) async {

@@ -1,4 +1,5 @@
 import 'package:equatable/equatable.dart';
+import '../../../threads/domain/entities/fix_info.dart';
 
 /// A live event pushed by the FeedbackOS server over the realtime channel.
 ///
@@ -36,18 +37,38 @@ final class ReplyReceived extends FeedbackOSEvent {
   List<Object?> get props => [itemId, replyId, authorName, preview, createdAt];
 }
 
-/// The status of one of the user's feedback items changed.
+/// The status of one of the user's feedback items changed, or a request they
+/// voted for shipped.
 final class StatusChanged extends FeedbackOSEvent {
   final String? fromStatus;
   final String toStatus;
+
+  /// Shipped in a known version: whether this user's app has it yet.
+  final FixInfo? fix;
 
   const StatusChanged({
     required super.itemId,
     required this.fromStatus,
     required this.toStatus,
     required super.createdAt,
+    this.fix,
   });
 
   @override
-  List<Object?> get props => [itemId, fromStatus, toStatus, createdAt];
+  List<Object?> get props => [itemId, fromStatus, toStatus, createdAt, fix];
+}
+
+/// The version of the app the user runs now has a fix they were waiting for.
+final class FixAvailable extends FeedbackOSEvent {
+  /// The version that has the fix.
+  final String? version;
+
+  const FixAvailable({
+    required super.itemId,
+    required this.version,
+    required super.createdAt,
+  });
+
+  @override
+  List<Object?> get props => [itemId, version, createdAt];
 }

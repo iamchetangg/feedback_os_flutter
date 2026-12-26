@@ -55,8 +55,7 @@ abstract final class ImageCompressor {
       } else {
         quality -= 5;
       }
-      compressed =
-          Uint8List.fromList(img.encodeJpg(decoded, quality: quality));
+      compressed = Uint8List.fromList(img.encodeJpg(decoded, quality: quality));
     }
 
     // Adjust file extension to .jpg if converted to JPEG

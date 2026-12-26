@@ -46,7 +46,7 @@
 
 ```yaml
 dependencies:
-  feedback_os_flutter: ^0.2.0
+  feedback_os_flutter: ^0.3.0
 ```
 
 ## Initialize
@@ -144,6 +144,15 @@ final int unread = await FeedbackOS.instance.getUnreadCount();
 
 For a badge that updates by itself, use the `unreadCount` listenable described in [Live notifications](#live-notifications).
 
+### When a request ships
+
+- **Everyone who asked is told.** The person who sent the request and the people who voted for it get the unread badge. For voters the request appears in "My requests" as *You voted*: they see its status, not the conversation, and can't reply.
+- **They're told what is true for them.** If your team enters the version that has the fix, the SDK shows "Fix ready in 2.4.1" with an **Update** button to people on an older version, and "Available to you" once they run it. The badge is raised again the first time they open the updated app.
+
+There is nothing to set up: the SDK sends the app's version, build number and platform with its requests. The **Update** button needs your App Store or Google Play ID in the app's settings on the dashboard. If you supply your own `deviceInfoProvider`, return the real `appVersion` and `build`.
+
+Building your own screens? Read `relation` (`FeedbackRelation.submitted` or `.voted`) and `fix` (`FixInfo?` with `state`, `version`, `platform` and `storeUrl`) on `MyFeedbackItem` and `ThreadDetail`.
+
 ### Public board on the web
 
 When you publish the board in the dashboard (**Settings → Public board**), your users can also vote at `https://<app>.feedbackos.dev`. To open it from the app, signed in as the current user so web votes count as the same person:
@@ -172,6 +181,8 @@ FeedbackOS.instance.events.listen((event) {
       print('${authorName ?? 'The team'} replied on $itemId: $preview');
     case StatusChanged(:final itemId, :final toStatus):
       print('$itemId is now $toStatus');
+    case FixAvailable(:final itemId, :final version):
+      print('$itemId is fixed in the version this user has ($version)');
   }
 });
 

@@ -134,8 +134,7 @@ class FeedbackOSTheme extends Equatable {
 
   /// Status color for 'closed' (default: #62666D).
   final Color? _statusClosedColor;
-  Color get statusClosedColor =>
-      _statusClosedColor ?? defaultStatusClosedColor;
+  Color get statusClosedColor => _statusClosedColor ?? defaultStatusClosedColor;
 
   const FeedbackOSTheme({
     Color? primaryColor,

@@ -38,15 +38,18 @@ class FeedbackOsDioClient implements FeedbackOsHttpClient {
   final Dio _dio;
   final String _publishableKey;
   final Future<String> Function() _getDeviceId;
+  final Future<Map<String, String>> Function()? _getAppHeaders;
   final FeedbackOSOptions _options;
 
   FeedbackOsDioClient({
     required String publishableKey,
     required Future<String> Function() getDeviceId,
     required FeedbackOSOptions options,
+    Future<Map<String, String>> Function()? getAppHeaders,
     Dio? customDio,
   })  : _publishableKey = publishableKey,
         _getDeviceId = getDeviceId,
+        _getAppHeaders = getAppHeaders,
         _options = options,
         _dio = customDio ??
             Dio(
@@ -66,6 +69,7 @@ class FeedbackOsDioClient implements FeedbackOsHttpClient {
     return {
       ApiEndpoints.headerApiKey: _publishableKey,
       ApiEndpoints.headerDevice: deviceId,
+      ...?await _getAppHeaders?.call(),
     };
   }
 

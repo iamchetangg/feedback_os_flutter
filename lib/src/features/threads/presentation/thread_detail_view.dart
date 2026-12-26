@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:url_launcher/url_launcher.dart';
 import '../../../../core/theme/styles.dart';
 import '../../../../core/theme/theme.dart';
+import '../domain/entities/fix_info.dart';
 import '../domain/entities/thread_detail.dart';
 import '../domain/entities/thread_event.dart';
 import '../domain/entities/thread_reply.dart';
@@ -15,11 +17,16 @@ class ThreadDetailView extends StatefulWidget {
   final VoidCallback? onBack;
   final Duration? pollingInterval;
 
+  /// Opens the store page from the **Update** button. Defaults to the external
+  /// browser or store app.
+  final Future<bool> Function(Uri url)? openUrl;
+
   const ThreadDetailView({
     super.key,
     required this.itemId,
     this.onBack,
     this.pollingInterval,
+    this.openUrl,
   });
 
   @override
@@ -87,9 +94,9 @@ class _ThreadDetailViewState extends State<ThreadDetailView>
     if (text.isEmpty) return;
 
     _threadsBloc.add(ThreadReplySubmitted(
-          itemId: widget.itemId,
-          message: text,
-        ));
+      itemId: widget.itemId,
+      message: text,
+    ));
     _replyController.clear();
   }
 
@@ -159,7 +166,9 @@ class _ThreadDetailViewState extends State<ThreadDetailView>
                   ],
                 ),
               ),
-              _buildReplyBar(context, state.isSendingReply, theme),
+              // Someone else's request: there is no conversation to reply to.
+              if (detail.relation != FeedbackRelation.voted)
+                _buildReplyBar(context, state.isSendingReply, theme),
             ],
           );
         },
@@ -200,7 +209,11 @@ class _ThreadDetailViewState extends State<ThreadDetailView>
           ),
           const SizedBox(height: 4),
           Text(
-            '${detail.description} · ${_formatMonthDay(detail.createdAt)}',
+            [
+              if (detail.relation == FeedbackRelation.voted) 'You voted',
+              detail.description,
+              _formatMonthDay(detail.createdAt),
+            ].join(' · '),
             style: AppStyles.bodySmall.copyWith(
               color: theme.mutedTextColor,
               fontSize: 13,
@@ -208,8 +221,95 @@ class _ThreadDetailViewState extends State<ThreadDetailView>
           ),
           const SizedBox(height: 12),
           _buildStageStepper(detail.status, theme),
+          if (detail.fix != null) ...[
+            const SizedBox(height: 12),
+            _buildFixCard(context, detail.fix!, theme),
+          ],
         ],
       ),
+    );
+  }
+
+  Widget _buildFixCard(
+    BuildContext context,
+    FixInfo fix,
+    FeedbackOSTheme theme,
+  ) {
+    final ready = fix.state == FixState.ready;
+    final version = fix.version;
+    final title = !ready
+        ? 'Available to you'
+        : version == null
+            ? 'Fix ready'
+            : 'Fix ready in $version';
+    final message = ready
+        ? 'Update the app to get it.'
+        : version == null
+            ? 'The app you have includes it.'
+            : 'Fixed in $version, which you have.';
+    final storeUrl = ready ? Uri.tryParse(fix.storeUrl ?? '') : null;
+    final status = ready ? 'in_progress' : 'shipped';
+
+    return Container(
+      key: const Key('feedbackos_fix_card'),
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      decoration: BoxDecoration(
+        color: theme.statusBackgroundColor(status),
+        borderRadius: BorderRadius.circular(10),
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title,
+                  style: AppStyles.cardTitle.copyWith(
+                    color: theme.titleColor,
+                    fontSize: 14,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  message,
+                  style: AppStyles.bodySmall.copyWith(
+                    color: theme.textColor,
+                    fontSize: 12.5,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          if (storeUrl != null && storeUrl.isScheme('https')) ...[
+            const SizedBox(width: 12),
+            TextButton(
+              style: TextButton.styleFrom(
+                backgroundColor: theme.accentColor,
+                foregroundColor: theme.accentOnColor,
+              ),
+              onPressed: () => _openStore(storeUrl),
+              child: const Text('Update'),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Future<void> _openStore(Uri url) async {
+    final open = widget.openUrl ??
+        (Uri u) => launchUrl(u, mode: LaunchMode.externalApplication);
+    var opened = false;
+    try {
+      opened = await open(url);
+    } catch (_) {
+      // Reported below, the same as a refused launch.
+    }
+    if (opened || !mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text("Couldn't open the store.")),
     );
   }
 

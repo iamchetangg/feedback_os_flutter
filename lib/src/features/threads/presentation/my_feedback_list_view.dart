@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/theme/styles.dart';
 import '../../../../core/theme/theme.dart';
+import '../domain/entities/fix_info.dart';
 import '../domain/entities/my_feedback_item.dart';
 import '../state/threads_bloc.dart';
 import '../state/threads_event.dart';
@@ -172,12 +173,14 @@ class MyFeedbackListView extends StatelessWidget {
     MyFeedbackItem item,
     FeedbackOSTheme theme,
   ) {
-    final subtitle = (item.latestReplyPreview != null &&
-            item.latestReplyPreview!.isNotEmpty)
-        ? item.latestReplyPreview!
-        : (item.description != null && item.description!.isNotEmpty)
-            ? item.description!
-            : (item.category ?? item.type);
+    final subtitle =
+        (item.latestReplyPreview != null && item.latestReplyPreview!.isNotEmpty)
+            ? item.latestReplyPreview!
+            : (item.description != null && item.description!.isNotEmpty)
+                ? item.description!
+                : (item.category ?? item.type);
+
+    final voted = item.relation == FeedbackRelation.voted;
 
     return GestureDetector(
       onTap: () => onItemTap?.call(item.id),
@@ -237,7 +240,9 @@ class MyFeedbackListView extends StatelessWidget {
                         ),
                         const SizedBox(width: 6),
                         Text(
-                          'New reply',
+                          item.fix != null || voted
+                              ? 'New update'
+                              : 'New reply',
                           style: AppStyles.meta.copyWith(
                             color: theme.accentColor,
                             fontWeight: FontWeight.w600,
@@ -250,8 +255,7 @@ class MyFeedbackListView extends StatelessWidget {
                               .copyWith(color: theme.placeholderColor),
                         ),
                         Text(
-                          _formatTimeAgo(
-                              item.lastActivityAt ?? item.createdAt),
+                          _formatTimeAgo(item.lastActivityAt ?? item.createdAt),
                           style: AppStyles.meta
                               .copyWith(color: theme.placeholderColor),
                         ),
@@ -261,7 +265,9 @@ class MyFeedbackListView extends StatelessWidget {
                     Row(
                       children: [
                         Text(
-                          'Sent ${_formatTimeAgo(item.createdAt)}',
+                          voted
+                              ? 'You voted'
+                              : 'Sent ${_formatTimeAgo(item.createdAt)}',
                           style: AppStyles.meta
                               .copyWith(color: theme.placeholderColor),
                         ),
@@ -271,11 +277,7 @@ class MyFeedbackListView extends StatelessWidget {
                               .copyWith(color: theme.placeholderColor),
                         ),
                         Text(
-                          item.replyCount == 0
-                              ? 'No replies yet'
-                              : item.replyCount == 1
-                                  ? '1 reply'
-                                  : '${item.replyCount} replies',
+                          _progressLabel(item),
                           style: AppStyles.meta
                               .copyWith(color: theme.placeholderColor),
                         ),
@@ -347,6 +349,22 @@ class MyFeedbackListView extends StatelessWidget {
       'open' || 'under_review' => 'Open',
       'closed' || 'declined' => 'Closed',
       _ => status.replaceAll('_', ' '),
+    };
+  }
+
+  String _progressLabel(MyFeedbackItem item) {
+    final fix = item.fix;
+    if (fix != null) {
+      if (fix.state == FixState.available) return 'Available to you';
+      return fix.version == null ? 'Fix ready' : 'Fix ready in ${fix.version}';
+    }
+    if (item.relation == FeedbackRelation.voted) {
+      return 'Requested ${_formatTimeAgo(item.createdAt)}';
+    }
+    return switch (item.replyCount) {
+      0 => 'No replies yet',
+      1 => '1 reply',
+      final n => '$n replies',
     };
   }
 

@@ -1,4 +1,5 @@
 import 'package:equatable/equatable.dart';
+import 'fix_info.dart';
 
 /// Represents a feedback item created by the current device/user.
 class MyFeedbackItem extends Equatable {
@@ -14,6 +15,12 @@ class MyFeedbackItem extends Equatable {
   final String? latestReplyPreview;
   final int replyCount;
 
+  /// Whether the user sent this item or voted for it.
+  final FeedbackRelation relation;
+
+  /// Shipped items: whether the app version they run has the fix.
+  final FixInfo? fix;
+
   const MyFeedbackItem({
     required this.id,
     required this.title,
@@ -26,6 +33,8 @@ class MyFeedbackItem extends Equatable {
     this.description,
     this.latestReplyPreview,
     this.replyCount = 0,
+    this.relation = FeedbackRelation.submitted,
+    this.fix,
   });
 
   /// Creates a copy of this item with specified properties replaced.
@@ -41,6 +50,8 @@ class MyFeedbackItem extends Equatable {
     String? description,
     String? latestReplyPreview,
     int? replyCount,
+    FeedbackRelation? relation,
+    FixInfo? fix,
   }) {
     return MyFeedbackItem(
       id: id ?? this.id,
@@ -54,6 +65,8 @@ class MyFeedbackItem extends Equatable {
       description: description ?? this.description,
       latestReplyPreview: latestReplyPreview ?? this.latestReplyPreview,
       replyCount: replyCount ?? this.replyCount,
+      relation: relation ?? this.relation,
+      fix: fix ?? this.fix,
     );
   }
 
@@ -70,5 +83,7 @@ class MyFeedbackItem extends Equatable {
         description,
         latestReplyPreview,
         replyCount,
+        relation,
+        fix,
       ];
 }

@@ -1,4 +1,5 @@
 import 'dart:convert';
+import '../../../threads/domain/entities/fix_info.dart';
 import '../../domain/entities/feedback_os_event.dart';
 
 /// Parses a raw realtime text frame into a [FeedbackOSEvent].
@@ -42,6 +43,15 @@ FeedbackOSEvent? parseRealtimeFrame(Object? frame) {
         itemId: itemId,
         fromStatus: fromStatus is String ? fromStatus : null,
         toStatus: toStatus,
+        createdAt: createdAt,
+        fix: FixInfo.tryParse(decoded['fix']),
+      );
+    case 'item.fix_available':
+      if (itemId is! String) return null;
+      final version = decoded['version'];
+      return FixAvailable(
+        itemId: itemId,
+        version: version is String && version.isNotEmpty ? version : null,
         createdAt: createdAt,
       );
     default:

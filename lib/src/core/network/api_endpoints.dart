@@ -32,4 +32,7 @@ abstract final class ApiEndpoints {
   // Header names
   static const String headerApiKey = 'X-FeedbackOS-Key';
   static const String headerDevice = 'X-FeedbackOS-Device';
+  static const String headerPlatform = 'X-FeedbackOS-Platform';
+  static const String headerAppVersion = 'X-FeedbackOS-App-Version';
+  static const String headerAppBuild = 'X-FeedbackOS-App-Build';
 }

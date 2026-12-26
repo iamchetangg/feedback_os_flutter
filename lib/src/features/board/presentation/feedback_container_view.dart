@@ -40,8 +40,7 @@ class _FeedbackContainerViewState extends State<FeedbackContainerView> {
 
   Future<void> _openThread(String itemId) async {
     final boardState = context.read<BoardBloc>().state;
-    final boardItem =
-        boardState.items.where((i) => i.id == itemId).firstOrNull;
+    final boardItem = boardState.items.where((i) => i.id == itemId).firstOrNull;
     if (boardItem != null && !boardItem.isMine) {
       return;
     }
