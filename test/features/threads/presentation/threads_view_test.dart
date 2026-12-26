@@ -1,3 +1,4 @@
+import 'package:feedback_os_flutter/src/features/threads/domain/entities/fix_info.dart';
 import 'package:feedback_os_flutter/src/features/threads/domain/entities/my_feedback_item.dart';
 import 'package:feedback_os_flutter/src/features/threads/domain/entities/thread_detail.dart';
 import 'package:feedback_os_flutter/src/features/threads/domain/entities/thread_reply.dart';
@@ -122,7 +123,8 @@ void main() {
         (tester) async {
       when(() => mockGetMyItems.call(cancelToken: any(named: 'cancelToken')))
           .thenAnswer((_) async => Right([testItem]));
-      when(() => mockGetUnreadCount.call(cancelToken: any(named: 'cancelToken')))
+      when(() =>
+              mockGetUnreadCount.call(cancelToken: any(named: 'cancelToken')))
           .thenAnswer((_) async => const Right(UnreadCount(count: 0)));
 
       bloc = ThreadsBloc(
@@ -187,11 +189,157 @@ void main() {
 
       expect(find.text('Your request'), findsOneWidget);
       expect(find.text('Crash on Android 14'), findsOneWidget);
-      expect(
-          find.textContaining('Happens on back navigation'), findsOneWidget);
+      expect(find.textContaining('Happens on back navigation'), findsOneWidget);
       expect(find.text('FeedbackOS Team'), findsOneWidget);
       expect(find.text('We isolated the root cause'), findsOneWidget);
       expect(find.byType(TextField), findsOneWidget);
+    });
+
+    Future<List<Uri>> pumpThread(
+      WidgetTester tester,
+      ThreadDetail detail, {
+      bool opens = true,
+    }) async {
+      final opened = <Uri>[];
+      when(() => mockGetThreadDetail(itemId: 'item_1'))
+          .thenAnswer((_) async => Right(detail));
+      bloc = ThreadsBloc(
+        getMyItemsUseCase: mockGetMyItems,
+        getThreadDetailUseCase: mockGetThreadDetail,
+        getUnreadCountUseCase: mockGetUnreadCount,
+        sendReplyUseCase: mockSendReply,
+        markThreadReadUseCase: mockMarkThreadRead,
+        initialState: ThreadsState(
+          status: ThreadsStatus.success,
+          selectedThread: detail,
+        ),
+      );
+      await tester.pumpWidget(
+        MaterialApp(
+          home: BlocProvider<ThreadsBloc>.value(
+            value: bloc,
+            child: ThreadDetailView(
+              itemId: 'item_1',
+              openUrl: (url) async {
+                opened.add(url);
+                return opens;
+              },
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+      return opened;
+    }
+
+    const storeUrl = 'https://apps.apple.com/app/id1234567890';
+    const ready = FixInfo(
+      state: FixState.ready,
+      version: '2.4.1',
+      platform: 'ios',
+      storeUrl: storeUrl,
+    );
+
+    testWidgets('fix ready: names the version and opens the store',
+        (tester) async {
+      final opened = await pumpThread(
+        tester,
+        testDetail.copyWith(status: 'shipped', fix: ready),
+      );
+      expect(find.text('Fix ready in 2.4.1'), findsOneWidget);
+      expect(find.text('Available to you'), findsNothing);
+      await tester.tap(find.text('Update'));
+      await tester.pump();
+      expect(opened, [Uri.parse(storeUrl)]);
+      expect(find.byType(SnackBar), findsNothing);
+    });
+
+    testWidgets('says so when the store cannot be opened', (tester) async {
+      await pumpThread(
+        tester,
+        testDetail.copyWith(status: 'shipped', fix: ready),
+        opens: false,
+      );
+      await tester.tap(find.text('Update'));
+      await tester.pump();
+      await tester.pump();
+      expect(find.text("Couldn't open the store."), findsOneWidget);
+    });
+
+    testWidgets('no Update button without a safe store page', (tester) async {
+      await pumpThread(
+        tester,
+        testDetail.copyWith(
+          status: 'shipped',
+          fix: const FixInfo(
+            state: FixState.ready,
+            version: '2.4.1',
+            storeUrl: 'javascript:alert(1)',
+          ),
+        ),
+      );
+      expect(find.text('Fix ready in 2.4.1'), findsOneWidget);
+      expect(find.text('Update'), findsNothing);
+    });
+
+    testWidgets('available: the reporter is told and can still reply',
+        (tester) async {
+      await pumpThread(
+        tester,
+        testDetail.copyWith(
+          status: 'shipped',
+          fix: const FixInfo(state: FixState.available, version: '2.4.1'),
+        ),
+      );
+      expect(find.text('Available to you'), findsOneWidget);
+      expect(find.text('Fixed in 2.4.1, which you have.'), findsOneWidget);
+      expect(find.text('Update'), findsNothing);
+      expect(find.byType(TextField), findsOneWidget);
+    });
+
+    testWidgets('voted requests say so and have no reply box', (tester) async {
+      await pumpThread(
+        tester,
+        testDetail.copyWith(
+          status: 'shipped',
+          relation: FeedbackRelation.voted,
+          replies: const [],
+        ),
+      );
+      expect(find.textContaining('You voted'), findsOneWidget);
+      expect(find.byType(TextField), findsNothing);
+      expect(find.byKey(const Key('feedbackos_fix_card')), findsNothing);
+    });
+
+    testWidgets('the list labels voted requests and fixes', (tester) async {
+      bloc = ThreadsBloc(
+        getMyItemsUseCase: mockGetMyItems,
+        getThreadDetailUseCase: mockGetThreadDetail,
+        getUnreadCountUseCase: mockGetUnreadCount,
+        sendReplyUseCase: mockSendReply,
+        markThreadReadUseCase: mockMarkThreadRead,
+        initialState: ThreadsState(
+          status: ThreadsStatus.success,
+          items: [
+            testItem.copyWith(
+              hasUnread: false,
+              relation: FeedbackRelation.voted,
+              fix: ready,
+            ),
+          ],
+        ),
+      );
+      await tester.pumpWidget(
+        MaterialApp(
+          home: BlocProvider<ThreadsBloc>.value(
+            value: bloc,
+            child: const MyFeedbackListView(),
+          ),
+        ),
+      );
+      await tester.pump();
+      expect(find.text('You voted'), findsOneWidget);
+      expect(find.text('Fix ready in 2.4.1'), findsOneWidget);
     });
   });
 }

@@ -2,6 +2,7 @@ import 'dart:io' show Platform;
 import 'package:device_info_plus/device_info_plus.dart';
 import 'package:flutter/foundation.dart';
 import 'package:package_info_plus/package_info_plus.dart';
+import '../core/network/api_endpoints.dart';
 import '../features/feedback/domain/entities/feedback_device_info.dart';
 
 /// Contract for gathering device and application environment information.
@@ -18,6 +19,10 @@ class DefaultDeviceInfoProvider implements DeviceInfoProvider {
 
   FeedbackDeviceInfo? _cached;
 
+  /// False when the platform didn't report a version and `1.0.0` stands in.
+  bool get hasAppVersion => _hasAppVersion;
+  bool _hasAppVersion = false;
+
   @override
   Future<FeedbackDeviceInfo> getDeviceInfo() async {
     if (_cached != null) return _cached!;
@@ -32,6 +37,7 @@ class DefaultDeviceInfoProvider implements DeviceInfoProvider {
       final packageInfo = await PackageInfo.fromPlatform();
       appVersion =
           packageInfo.version.isNotEmpty ? packageInfo.version : '1.0.0';
+      _hasAppVersion = packageInfo.version.isNotEmpty;
       build =
           packageInfo.buildNumber.isNotEmpty ? packageInfo.buildNumber : null;
     } catch (_) {
@@ -98,4 +104,29 @@ class StaticDeviceInfoProvider implements DeviceInfoProvider {
 
   @override
   Future<FeedbackDeviceInfo> getDeviceInfo() async => deviceInfo.sanitized();
+}
+
+/// Headers that tell the server which version of the app is running now, so it
+/// knows when a shipped fix has reached this user. Never throws: a request
+/// without them is still valid.
+Future<Map<String, String>> buildAppHeaders(DeviceInfoProvider provider) async {
+  // Header values must be printable ASCII.
+  String clean(String? value) =>
+      (value ?? '').replaceAll(RegExp(r'[^\x20-\x7E]'), '').trim();
+  try {
+    final info = await provider.getDeviceInfo();
+    // A stand-in version would leave the user on "Fix ready" forever.
+    final known =
+        provider is! DefaultDeviceInfoProvider || provider.hasAppVersion;
+    final version = known ? clean(info.appVersion) : '';
+    final build = known ? clean(info.build) : '';
+    return {
+      ApiEndpoints.headerPlatform:
+          kIsWeb ? 'web' : defaultTargetPlatform.name.toLowerCase(),
+      if (version.isNotEmpty) ApiEndpoints.headerAppVersion: version,
+      if (build.isNotEmpty) ApiEndpoints.headerAppBuild: build,
+    };
+  } catch (_) {
+    return const {};
+  }
 }

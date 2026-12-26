@@ -1,3 +1,4 @@
+import '../../domain/entities/fix_info.dart';
 import '../../domain/entities/my_feedback_item.dart';
 
 class MyFeedbackItemModel extends MyFeedbackItem {
@@ -13,6 +14,8 @@ class MyFeedbackItemModel extends MyFeedbackItem {
     super.description,
     super.latestReplyPreview,
     super.replyCount = 0,
+    super.relation,
+    super.fix,
   });
 
   factory MyFeedbackItemModel.fromJson(Map<String, dynamic> json) {
@@ -35,6 +38,8 @@ class MyFeedbackItemModel extends MyFeedbackItem {
       replyCount: (json['reply_count'] as num?)?.toInt() ??
           (json['replies_count'] as num?)?.toInt() ??
           0,
+      relation: FeedbackRelation.parse(json['relation']),
+      fix: FixInfo.tryParse(json['fix']),
     );
   }
 
@@ -52,6 +57,8 @@ class MyFeedbackItemModel extends MyFeedbackItem {
       if (description != null) 'description': description,
       if (latestReplyPreview != null) 'latest_reply': latestReplyPreview,
       'reply_count': replyCount,
+      'relation': relation.name,
+      if (fix != null) 'fix': fix!.toJson(),
     };
   }
 
@@ -68,6 +75,8 @@ class MyFeedbackItemModel extends MyFeedbackItem {
       description: entity.description,
       latestReplyPreview: entity.latestReplyPreview,
       replyCount: entity.replyCount,
+      relation: entity.relation,
+      fix: entity.fix,
     );
   }
 }

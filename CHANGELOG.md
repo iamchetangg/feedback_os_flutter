@@ -5,6 +5,19 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.3.0] - 2026-12-26
+
+### Added
+- **Voters hear when a request ships.** Requests the user voted for appear in "My feedback" once they ship, with an unread badge. They are marked *You voted*, show the status history, and have no reply box. `MyFeedbackItem.relation` and `ThreadDetail.relation` are `FeedbackRelation.submitted` or `.voted`.
+- **Fix ready / Available to you.** When your team says which version has a fix, the thread shows whether this user has it yet: "Fix ready in 2.4.1" with an **Update** button that opens the App Store or Google Play, or "Available to you". The badge is raised again the first time they open the updated app. Headless: `MyFeedbackItem.fix` and `ThreadDetail.fix` (`FixInfo {state, version, platform, storeUrl}`), `null` when no version was given.
+- `FixAvailable` live event: the version the user runs now has a fix they were waiting for. `StatusChanged.fix` says whether a shipped fix has reached them. Both have their own in-app banner text.
+- `ThreadDetailView.openUrl` to open the store page yourself.
+
+### Changed
+- **Breaking for exhaustive switches:** `FeedbackOSEvent` is sealed and has a new subtype. Add a `FixAvailable` case (or a default) where you `switch` on events.
+- The app's version, build number and platform are sent with every request (`X-FeedbackOS-App-Version`, `X-FeedbackOS-App-Build`, `X-FeedbackOS-Platform`), not only with reports, so the server knows which version the user is on.
+- Unread requests that shipped are labelled "New update" instead of "New reply".
+
 ## [0.2.0] - 2026-12-11
 
 ### Added

@@ -1,3 +1,4 @@
+import '../../domain/entities/fix_info.dart';
 import '../../domain/entities/thread_detail.dart';
 import 'thread_event_model.dart';
 import 'thread_reply_model.dart';
@@ -13,6 +14,8 @@ class ThreadDetailModel extends ThreadDetail {
     required super.createdAt,
     super.replies = const [],
     super.events = const [],
+    super.relation,
+    super.fix,
   });
 
   factory ThreadDetailModel.fromJson(Map<String, dynamic> json) {
@@ -23,15 +26,13 @@ class ThreadDetailModel extends ThreadDetail {
     final rawReplies = source['replies'] as List<dynamic>? ?? const [];
     final replies = rawReplies
         .whereType<Map>()
-        .map((r) =>
-            ThreadReplyModel.fromJson(Map<String, dynamic>.from(r)))
+        .map((r) => ThreadReplyModel.fromJson(Map<String, dynamic>.from(r)))
         .toList();
 
     final rawEvents = source['events'] as List<dynamic>? ?? const [];
     final events = rawEvents
         .whereType<Map>()
-        .map((e) =>
-            ThreadEventModel.fromJson(Map<String, dynamic>.from(e)))
+        .map((e) => ThreadEventModel.fromJson(Map<String, dynamic>.from(e)))
         .toList();
 
     return ThreadDetailModel(
@@ -46,6 +47,8 @@ class ThreadDetailModel extends ThreadDetail {
           : DateTime.now(),
       replies: replies,
       events: events,
+      relation: FeedbackRelation.parse(source['relation']),
+      fix: FixInfo.tryParse(source['fix']),
     );
   }
 
@@ -62,6 +65,8 @@ class ThreadDetailModel extends ThreadDetail {
           replies.map((r) => ThreadReplyModel.fromEntity(r).toJson()).toList(),
       'events':
           events.map((e) => ThreadEventModel.fromEntity(e).toJson()).toList(),
+      'relation': relation.name,
+      if (fix != null) 'fix': fix!.toJson(),
     };
   }
 
@@ -76,6 +81,8 @@ class ThreadDetailModel extends ThreadDetail {
       createdAt: entity.createdAt,
       replies: entity.replies,
       events: entity.events,
+      relation: entity.relation,
+      fix: entity.fix,
     );
   }
 }

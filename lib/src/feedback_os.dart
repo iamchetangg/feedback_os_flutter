@@ -311,7 +311,8 @@ class FeedbackOS {
     _options = options ?? const FeedbackOSOptions();
     FeedbackOSTheme.current = _options!.theme;
     _deviceIdStore = deviceIdStore ?? SecureDeviceIdStore();
-    _deviceInfoProvider = deviceInfoProvider ?? DefaultDeviceInfoProvider();
+    final deviceInfo = deviceInfoProvider ?? DefaultDeviceInfoProvider();
+    _deviceInfoProvider = deviceInfo;
     _submissionStore = submissionStore ?? SqliteSubmissionStore();
 
     // Open persistent offline storage
@@ -321,6 +322,7 @@ class FeedbackOS {
         FeedbackOsDioClient(
           publishableKey: sanitizedKey,
           getDeviceId: () => _deviceIdStore!.getOrCreateDeviceId(),
+          getAppHeaders: () => buildAppHeaders(deviceInfo),
           options: _options!,
         );
 
@@ -426,11 +428,13 @@ class FeedbackOS {
 
     final publishableKey = _publishableKey!;
     final deviceIdStore = _deviceIdStore!;
+    final deviceInfo = _deviceInfoProvider!;
     final client = RealtimeClient(
       uri: buildRealtimeUri(ApiEndpoints.baseUrl),
       headersProvider: () async => {
         ApiEndpoints.headerApiKey: publishableKey,
         ApiEndpoints.headerDevice: await deviceIdStore.getOrCreateDeviceId(),
+        ...await buildAppHeaders(deviceInfo),
       },
       channelFactory: _realtimeChannelFactory,
       log: _debugLog,

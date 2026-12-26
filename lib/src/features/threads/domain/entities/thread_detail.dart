@@ -1,4 +1,5 @@
 import 'package:equatable/equatable.dart';
+import 'fix_info.dart';
 import 'thread_event.dart';
 import 'thread_reply.dart';
 
@@ -14,6 +15,12 @@ class ThreadDetail extends Equatable {
   final List<ThreadReply> replies;
   final List<ThreadEvent> events;
 
+  /// Whether the user sent this item or voted for it.
+  final FeedbackRelation relation;
+
+  /// Shipped items: whether the app version they run has the fix.
+  final FixInfo? fix;
+
   const ThreadDetail({
     required this.id,
     required this.title,
@@ -24,6 +31,8 @@ class ThreadDetail extends Equatable {
     required this.createdAt,
     this.replies = const [],
     this.events = const [],
+    this.relation = FeedbackRelation.submitted,
+    this.fix,
   });
 
   ThreadDetail copyWith({
@@ -36,6 +45,8 @@ class ThreadDetail extends Equatable {
     DateTime? createdAt,
     List<ThreadReply>? replies,
     List<ThreadEvent>? events,
+    FeedbackRelation? relation,
+    FixInfo? fix,
   }) {
     return ThreadDetail(
       id: id ?? this.id,
@@ -47,6 +58,8 @@ class ThreadDetail extends Equatable {
       createdAt: createdAt ?? this.createdAt,
       replies: replies ?? this.replies,
       events: events ?? this.events,
+      relation: relation ?? this.relation,
+      fix: fix ?? this.fix,
     );
   }
 
@@ -61,5 +74,7 @@ class ThreadDetail extends Equatable {
         createdAt,
         replies,
         events,
+        relation,
+        fix,
       ];
 }

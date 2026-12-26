@@ -105,6 +105,9 @@ void main() {
     expect(factory.headers.single, {
       'X-FeedbackOS-Key': testKey,
       'X-FeedbackOS-Device': deviceId,
+      'X-FeedbackOS-Platform': 'android',
+      'X-FeedbackOS-App-Version': '1.2.0',
+      'X-FeedbackOS-App-Build': '42',
     });
     expect(FeedbackOS.instance.isLiveConnected.value, isTrue);
     expect(FeedbackOS.instance.unreadCount.value, 2);
