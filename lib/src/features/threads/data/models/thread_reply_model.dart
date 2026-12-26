@@ -13,9 +13,8 @@ class ThreadReplyModel extends ThreadReply {
     final authorRaw = (json["author_type"] as String?) ??
         (json["author"] as String?) ??
         "user";
-    final authorType = (authorRaw == "developer" || authorRaw == "admin")
-        ? "admin"
-        : "user";
+    final authorType =
+        (authorRaw == "developer" || authorRaw == "admin") ? "admin" : "user";
 
     return ThreadReplyModel(
       id: (json["id"] as String?) ?? "",
